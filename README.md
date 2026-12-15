@@ -1,5 +1,7 @@
 # LLM Pull Request Reviewer
 
+**Live dashboard:** https://llm-pr-reviewer.onrender.com · **Example review:** [PR #1](https://github.com/Piyush-Pareek/LLM-PR-Reviewer/pull/1)
+
 A GitHub bot that reviews pull requests with Google Gemini. Connect it to a repo, and whenever someone opens a PR
 (or pushes new commits to one), the bot reads the code changes, asks Gemini for a review, and posts it as a comment
 on the PR.
