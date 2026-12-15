@@ -1,0 +1,21 @@
+{
+  "name": "llm-pr-reviewer",
+  "version": "1.0.0",
+  "description": "GitHub webhook bot that reviews pull requests with Gemini and posts the review as a PR comment",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["github", "webhook", "code-review", "gemini", "llm"],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1"
+  }
+}
