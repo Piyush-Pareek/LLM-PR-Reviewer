@@ -26,6 +26,23 @@ Extra details that make it usable on real repos:
 - The prompt tells Gemini to treat the PR text and diff as untrusted data, which lowers the risk of a PR author
   steering the review with hidden instructions (prompt injection). It doesn't make that impossible.
 
+## Dashboard
+
+Open **http://localhost:3000** while the server runs. A minimal, read-only page ([`public/index.html`](public/index.html))
+that refreshes every few seconds:
+
+- online status, Gemini model and uptime
+- counts of reviews, posted comments and failures
+- recent reviews with status (*Reviewing*, *Posted*, *Failed*…), a link to the PR and to the bot's comment, and the
+  error message when a review fails
+- the exact webhook settings to paste into GitHub
+
+It reads from `GET /api/status` and `GET /api/reviews`. There's deliberately no button to trigger reviews from the
+page: anyone who can reach the server could press it and spend your Gemini quota. History is kept in memory, so it
+resets on restart.
+
+<!-- Add a screenshot here, e.g. ![Dashboard](docs/dashboard.png) -->
+
 ## How it works
 
 ```
@@ -49,6 +66,8 @@ Extra details that make it usable on real repos:
 | `src/gemini.js` | Prompt + Gemini REST call |
 | `src/diff.js` | Split the diff per file, filter noise, enforce the size cap |
 | `src/reviewPullRequest.js` | The pipeline: diff → Gemini → comment |
+| `src/activity.js` | In-memory log of recent reviews for the dashboard |
+| `public/index.html` | Dashboard page |
 
 ## Setup
 
@@ -73,7 +92,7 @@ Never commit `.env` (it's in `.gitignore`).
 ### 2. Run locally and expose it with ngrok
 
 ```bash
-npm start                 # listening on http://localhost:3000
+npm start                 # dashboard + webhook on http://localhost:3000
 ngrok http 3000           # copy the https://xxxx.ngrok-free.app URL
 ```
 
@@ -101,13 +120,14 @@ node scripts/send-test-webhook.js <owner> <repo> <prNumber>
 npm test
 ```
 
-12 tests, no network needed (GitHub and Gemini are replaced by a fake `fetch`):
+16 tests, no network needed (GitHub and Gemini are replaced by a fake `fetch`):
 
 - signature check against the example from GitHub's docs, plus wrong secret / tampered body / missing header
 - webhook routing: 401 on bad signature, `ping`, `202` + review for opened PRs, ignores drafts and closed PRs
 - the pipeline: correct GitHub and Gemini calls, diff included in the prompt, comment posted, then updated on re-run
 - Gemini errors are raised instead of posting an empty comment
 - diff filtering and size cap
+- dashboard: page and JSON endpoints, activity log statuses and size limit
 
 CI runs `npm test` on every push (GitHub Actions).
 

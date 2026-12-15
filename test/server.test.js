@@ -77,3 +77,24 @@ test('ignores closed PRs, drafts and other events', async () => {
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(calls, 0);
 });
+
+test('serves the dashboard and its JSON endpoints', async () => {
+  const { createActivityLog } = await import('../src/activity.js');
+  const activity = createActivityLog();
+  activity.start({ owner: 'octocat', repo: 'demo', number: 9, title: 'x' });
+  const app = createApp({ webhookSecret: SECRET, onPullRequest: async () => {}, logger: silent, activity, info: { model: 'gemini-test' } });
+  const server = app.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const page = await fetch(url + '/');
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /PR Reviewer/);
+    const status = await (await fetch(url + '/api/status')).json();
+    assert.equal(status.model, 'gemini-test');
+    const reviews = await (await fetch(url + '/api/reviews')).json();
+    assert.equal(reviews[0].number, 9);
+  } finally {
+    server.close();
+  }
+});

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR Reviewer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230f766e%22/><text x=%2216%22 y=%2222%22 font-size=%2216%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22ui-monospace,monospace%22>&lt;/&gt;</text></svg>">
+<style>
+  :root {
+    --bg: #fafaf9; --card: #fff; --text: #1c1917; --muted: #78716c; --line: #e7e5e4;
+    --accent: #0f766e; --accent-soft: #ccfbf1; --green: #15803d; --green-soft: #dcfce7;
+    --red: #b91c1c; --red-soft: #fee2e2; --amber: #b45309; --amber-soft: #fef3c7; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  a { color: inherit; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.on .dot { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+  .pill.off .dot { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat b { display: block; font-size: 24px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; }
+  .card h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 6px; }
+
+  .review { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; }
+  .review + .review { border-top: 1px solid #f5f5f4; }
+  .review .pr { font-weight: 600; text-decoration: none; }
+  .review .pr:hover { text-decoration: underline; }
+  .review .title { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .review .err { color: var(--red); font-size: 13px; margin-top: 2px; }
+  .review .right { text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .review .right a { color: var(--accent); font-weight: 600; text-decoration: none; display: block; }
+  .badge { white-space: nowrap; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; text-align: center; }
+  .b-posted, .b-updated { background: var(--green-soft); color: var(--green); }
+  .b-reviewing { background: var(--amber-soft); color: var(--amber); }
+  .b-failed { background: var(--red-soft); color: var(--red); }
+  .b-skipped { background: #f5f5f4; color: var(--muted); }
+  .b-reviewing::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  @media (max-width: 560px) { .review { grid-template-columns: 96px minmax(0, 1fr); } .review .right { grid-column: 2; text-align: left; } .review .right a { display: inline; margin-right: 10px; } }
+
+  .empty { color: var(--muted); padding: 22px 0 8px; text-align: center; }
+  .setup { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 14px; font-size: 14px; margin-top: 10px; }
+  .setup dt { color: var(--muted); }
+  .setup dd { margin: 0; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: #f5f5f4; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+  .copy { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; font-size: 13px; padding: 0 0 0 6px; }
+  @media (max-width: 560px) { .setup { grid-template-columns: minmax(0, 1fr); gap: 0; } .setup dd { margin-bottom: 10px; } }
+  footer { color: var(--muted); font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>PR Reviewer</h1>
+      <p>Gemini reviews every pull request and comments on it</p>
+    </div>
+    <span class="pill" id="statusPill"><span class="dot"></span><span id="statusText">Connecting…</span></span>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>reviews</span></div>
+    <div class="stat"><b id="sPosted">0</b><span>comments posted</span></div>
+    <div class="stat"><b id="sFailed">0</b><span>failed</span></div>
+  </div>
+
+  <section class="card">
+    <h2>Recent reviews</h2>
+    <div id="reviews"><div class="empty">Waiting for the first pull request…</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Connect a repository</h2>
+    <dl class="setup">
+      <dt>Where</dt><dd>Repo → Settings → Webhooks → Add webhook</dd>
+      <dt>Payload URL</dt><dd><code id="hookUrl"></code><button class="copy" id="copyBtn" type="button">Copy</button></dd>
+      <dt>Content type</dt><dd><code>application/json</code></dd>
+      <dt>Secret</dt><dd>the <code>WEBHOOK_SECRET</code> from your <code>.env</code></dd>
+      <dt>Events</dt><dd>Pull requests</dd>
+    </dl>
+    <p style="color:var(--muted);font-size:13px;margin:12px 0 0">Running locally? Expose the server with <code>ngrok http 3000</code> and use the ngrok URL + <code>/webhook</code>.</p>
+  </section>
+
+  <footer>Reviews kept in memory: the list resets when the server restarts.</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LABEL = { posted: 'Posted', updated: 'Updated', reviewing: 'Reviewing', failed: 'Failed', skipped: 'Skipped' };
+
+function ago(iso) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000));
+  if (s < 60) return s < 5 ? 'just now' : `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+function uptime(sec) {
+  if (sec < 60) return `${sec}s`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+  return `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`;
+}
+
+function renderReviews(list) {
+  $('sTotal').textContent = list.length;
+  $('sPosted').textContent = list.filter((r) => r.status === 'posted' || r.status === 'updated').length;
+  $('sFailed').textContent = list.filter((r) => r.status === 'failed').length;
+  if (!list.length) return;
+  $('reviews').innerHTML = list.map((r) => {
+    const took = r.finishedAt ? ` · ${Math.max(1, Math.round((new Date(r.finishedAt) - new Date(r.startedAt)) / 1000))}s` : '';
+    return `<div class="review">
+      <span class="badge b-${esc(r.status)}">${LABEL[r.status] || esc(r.status)}</span>
+      <div>
+        <a class="pr" href="${esc(r.prUrl)}" target="_blank" rel="noopener">${esc(r.repo)} #${esc(r.number)}</a>
+        <div class="title">${esc(r.title)}</div>
+        ${r.error ? `<div class="err">${esc(r.error)}</div>` : ''}
+      </div>
+      <div class="right">
+        ${r.commentUrl ? `<a href="${esc(r.commentUrl)}" target="_blank" rel="noopener">View review →</a>` : ''}
+        ${ago(r.startedAt)}${took}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function refresh() {
+  try {
+    const [status, reviews] = await Promise.all([
+      fetch('/api/status').then((r) => r.json()),
+      fetch('/api/reviews').then((r) => r.json()),
+    ]);
+    $('statusPill').className = 'pill on';
+    $('statusText').textContent = `Online · ${status.model || 'Gemini'} · up ${uptime(status.uptimeSeconds)}`;
+    renderReviews(reviews);
+  } catch {
+    $('statusPill').className = 'pill off';
+    $('statusText').textContent = 'Server offline';
+  }
+}
+
+$('hookUrl').textContent = `${location.origin}/webhook`;
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('hookUrl').textContent); $('copyBtn').textContent = 'Copied'; }
+  catch { $('copyBtn').textContent = 'Select and copy'; }
+  setTimeout(() => ($('copyBtn').textContent = 'Copy'), 1500);
+});
+
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

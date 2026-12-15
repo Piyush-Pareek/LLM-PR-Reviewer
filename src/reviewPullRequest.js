@@ -33,5 +33,5 @@ export async function reviewPullRequest(pr, { github, gemini, maxDiffChars = 600
   const body = `## 🤖 AI Code Review\n\n${review}\n${footer}`;
   const result = await github.upsertReviewComment(owner, repo, number, body);
   logger.info(`[${tag}] review comment ${result.action}`);
-  return { skipped: false, action: result.action };
+  return { skipped: false, action: result.action, commentUrl: result.comment?.html_url ?? null };
 }

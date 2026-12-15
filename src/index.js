@@ -3,6 +3,7 @@ import { createApp } from './server.js';
 import { createGitHubClient } from './github.js';
 import { createGeminiClient } from './gemini.js';
 import { reviewPullRequest } from './reviewPullRequest.js';
+import { createActivityLog, withActivity } from './activity.js';
 
 const {
   PORT = 3000,
@@ -22,11 +23,17 @@ if (missing.length) {
 const github = createGitHubClient({ token: GITHUB_TOKEN });
 const gemini = createGeminiClient({ apiKey: GEMINI_API_KEY, model: GEMINI_MODEL });
 
+const activity = createActivityLog();
+
 const app = createApp({
   webhookSecret: WEBHOOK_SECRET,
-  onPullRequest: (pr) => reviewPullRequest(pr, { github, gemini, maxDiffChars: Number(MAX_DIFF_CHARS) }),
+  activity,
+  info: { model: GEMINI_MODEL },
+  onPullRequest: withActivity(activity, (pr) =>
+    reviewPullRequest(pr, { github, gemini, maxDiffChars: Number(MAX_DIFF_CHARS) }),
+  ),
 });
 
 app.listen(PORT, () => {
-  console.log(`LLM PR Reviewer listening on http://localhost:${PORT} (POST /webhook), model ${GEMINI_MODEL}`);
+  console.log(`LLM PR Reviewer listening on http://localhost:${PORT}  (dashboard: /, webhook: POST /webhook, model ${GEMINI_MODEL})`);
 });

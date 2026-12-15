@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { verifySignature } from './verifySignature.js';
 
 /** PR actions that should trigger a review. "synchronize" = new commits pushed to the PR. */
@@ -11,13 +13,25 @@ export const REVIEW_ACTIONS = new Set(['opened', 'reopened', 'synchronize', 'rea
  * @param {string} opts.webhookSecret
  * @param {(pr: object) => Promise<any>} opts.onPullRequest  runs the review
  * @param {object} [opts.logger]
+ * @param {object} [opts.activity]  activity log for the dashboard (see activity.js)
+ * @param {object} [opts.info]  shown on the dashboard, e.g. { model }
  */
-export function createApp({ webhookSecret, onPullRequest, logger = console }) {
+export function createApp({ webhookSecret, onPullRequest, logger = console, activity, info = {} }) {
   if (!webhookSecret) throw new Error('WEBHOOK_SECRET is required');
 
   const app = express();
 
+  const startedAt = Date.now();
+  const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+  // Read-only dashboard: shows status and recent reviews. It cannot trigger reviews.
+  app.use(express.static(publicDir));
+  app.get('/api/status', (_req, res) =>
+    res.json({ status: 'ok', uptimeSeconds: Math.round((Date.now() - startedAt) / 1000), ...info }),
+  );
+  app.get('/api/reviews', (_req, res) => res.json(activity ? activity.list() : []));
 
   // Keep the raw bytes: the HMAC must be computed over exactly what GitHub sent,
   // not over JSON we re-serialise (key order and whitespace could differ).
