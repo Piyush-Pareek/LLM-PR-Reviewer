@@ -114,6 +114,16 @@ To trigger a review without opening a new PR, send a signed fake event for an ex
 node scripts/send-test-webhook.js <owner> <repo> <prNumber>
 ```
 
+## Deploy (Render, free)
+
+The repo includes a [`render.yaml`](render.yaml) Blueprint: Render → **New → Blueprint** → pick this repo.
+Render asks for `WEBHOOK_SECRET`, `GITHUB_TOKEN` and `GEMINI_API_KEY` (entered in Render, never committed).
+Then set the GitHub webhook's Payload URL to `https://<your-service>.onrender.com/webhook`.
+
+Free Render services sleep after ~15 minutes idle and take up to a minute to wake. GitHub stops waiting for a webhook
+after 10 seconds, so the first PR event after a sleep can time out. Use *Redeliver* in the webhook's
+*Recent Deliveries*, or open the dashboard first to wake the server.
+
 ## Tests
 
 ```bash

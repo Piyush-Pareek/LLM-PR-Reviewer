@@ -1,0 +1,21 @@
+# Render Blueprint: New -> Blueprint -> pick this repo. Render asks you for the three secrets.
+services:
+  - type: web
+    name: llm-pr-reviewer
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node src/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      # Secrets: entered in the Render dashboard, never committed
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
